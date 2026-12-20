@@ -7,6 +7,8 @@
 const base = import.meta.env.BASE_URL
 
 export const isYouTubePage = () => location.pathname.startsWith(`${base}youtube`)
+/** The speed test (Benchmark.tsx), isolated like file mode. Not linked from the app. */
+export const isBenchmarkPage = () => /^benchmark\/?$/.test(location.pathname.slice(base.length))
 export const homeUrl = () => base
 export const youTubeUrl = (videoId: string) => `${base}youtube/?v=${encodeURIComponent(videoId)}`
 /** The video id in the current YouTube-page address, if any. */

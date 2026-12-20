@@ -33,7 +33,14 @@ drums, bass, guitar, piano, other) to hear parts clearly.
   up to ~53 MB per minute of music. They're kept while the song is in Recent (8 songs).
   Only complete separations are saved: a "complete" record (model, length) is written last.
   Bump `BrowserSeparator.model` when changing models, so old stems are separated again.
-- **Next up:** test stems and saving in Safari 17, then build plan step 5.
+- Speed test at `/benchmark` (`Benchmark.tsx`, not linked from the app): times the real
+  separator on 60 s of generated audio (11 chunks) with a "Copy results" button. Same
+  test everywhere, so results compare directly. M3 MacBook Air (8 GB), Chrome: 1.36x real
+  time, 4.0 s per chunk, 10.9 s model load. Safari 17.6 (real song): ~6-7 s per chunk.
+- Safari 17.6 tested on the live site: separating, moving the loop, soloing and reopening
+  saved stems all work. Still to confirm in a normal window: that Safari keeps the
+  downloaded model after a reload (automated Safari drops all Cache Storage).
+- **Next up:** build plan step 5, collecting `/benchmark` results from other computers.
 - YouTube mode can't use stems (YouTube doesn't share raw audio):
   `YouTubePlayer.capabilities.stems` is false. Stems are for uploaded files only.
 - TypeScript pinned to ~6.0 because typescript-eslint doesn't support TS 7 yet.
