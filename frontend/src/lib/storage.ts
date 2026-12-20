@@ -52,6 +52,10 @@ export const saveProject = (id: string, project: Project) => safe(() => set(id, 
 export const getAutoSeparate = () => safe(async () => (await get<boolean>('autoSeparate', meta)) ?? false, false)
 export const setAutoSeparate = (on: boolean) => safe(() => set('autoSeparate', on, meta), undefined)
 
+/** Typical seconds per separation chunk on this computer, as last measured (see separation/speed.ts). */
+export const getChunkSeconds = () => safe(async () => (await get<number>('chunkSeconds', meta)) ?? null, null)
+export const setChunkSeconds = (seconds: number) => safe(() => set('chunkSeconds', seconds, meta), undefined)
+
 export const listRecents = () => safe(async () => (await get<Recent[]>('recents', meta)) ?? [], [] as Recent[])
 
 /**

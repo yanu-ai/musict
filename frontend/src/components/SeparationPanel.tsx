@@ -1,6 +1,7 @@
 import { Check, X } from 'lucide-react'
 import { useState } from 'react'
-import type { SeparationStatus } from '../separation/useSeparation'
+import { SPACE_NAME } from '../separation/onlineSeparator'
+import type { OnlineStatus, SeparationStatus } from '../separation/useSeparation'
 
 type SeparationPanelProps = {
   status: SeparationStatus
@@ -9,10 +10,56 @@ type SeparationPanelProps = {
   onSeparate: () => void
   onConfirm: (autoSeparate: boolean) => void
   onCancel: () => void
+  /** The faster online option, on slow computers only. */
+  online: OnlineStatus | null
+  onGoOnline: () => void
+  onStayLocal: () => void
 }
 
 /** The top of the Stems panel: start, the one-time download OK, progress and errors. */
-export function SeparationPanel({ status, stemsLoaded, onSeparate, onConfirm, onCancel }: SeparationPanelProps) {
+export function SeparationPanel(props: SeparationPanelProps) {
+  return (
+    <>
+      {props.online && <OnlinePanel status={props.online} onGoOnline={props.onGoOnline} onStayLocal={props.onStayLocal} />}
+      <LocalPanel {...props} />
+    </>
+  )
+}
+
+function OnlinePanel({ status, onGoOnline, onStayLocal }: { status: OnlineStatus; onGoOnline: () => void; onStayLocal: () => void }) {
+  if (status.kind === 'declined') return null
+  if (status.kind === 'failed') {
+    return <Box>The online GPU isn't available right now. Your song is still being separated on this computer.</Box>
+  }
+  if (status.kind === 'working') {
+    return (
+      <Box>
+        <p className="text-ink">
+          {status.phase === 'upload' ? 'Uploading your song…' : status.phase === 'collect' ? 'Getting your stems…' : 'Separating online…'}
+        </p>
+        <p className="mt-1 text-faint">This computer keeps working too, in case it doesn't come through.</p>
+      </Box>
+    )
+  }
+  return (
+    <Box>
+      <p className="text-ink">This song needs about {status.minutes} more minutes on this computer.</p>
+      <p className="mt-2">A free online GPU should take about a minute. Your song would be uploaded to Hugging Face for that.</p>
+      <p className="mt-2">
+        The service ({SPACE_NAME}) is run by someone else, not musict. It may keep your song for an hour or more, and musict can't delete
+        it. Don't use it for anything private.
+      </p>
+      <button type="button" onClick={onGoOnline} className="neu-soft mt-3 w-full rounded-full px-3 py-2 text-sm font-semibold text-accent">
+        Upload to the faster GPU
+      </button>
+      <button type="button" onClick={onStayLocal} className="mt-2 w-full px-3 py-1 text-xs text-ink hover:text-accent">
+        Stay on this computer
+      </button>
+    </Box>
+  )
+}
+
+function LocalPanel({ status, stemsLoaded, onSeparate, onConfirm, onCancel }: SeparationPanelProps) {
   const [autoTicked, setAutoTicked] = useState(true)
 
   if (status.kind === 'unavailable') {
@@ -42,7 +89,7 @@ export function SeparationPanel({ status, stemsLoaded, onSeparate, onConfirm, on
         <button type="button" onClick={onSeparate} className="neu-soft my-3 w-full rounded-full px-3 py-2 text-sm font-semibold text-accent">
           Separate stems
         </button>
-        <p className="text-faint">Runs on this computer · nothing is uploaded</p>
+        <p className="text-faint">Runs on this computer · nothing is uploaded unless you agree</p>
       </Box>
     )
   }

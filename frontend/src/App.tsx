@@ -486,6 +486,9 @@ function App() {
                 onSeparate={separation.request}
                 onConfirm={separation.confirm}
                 onCancel={separation.cancel}
+                online={separation.online}
+                onGoOnline={separation.goOnline}
+                onStayLocal={separation.stayLocal}
               />
             }
             separatorLabel={separation.label}

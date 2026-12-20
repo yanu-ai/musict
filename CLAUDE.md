@@ -97,24 +97,25 @@ Order of preference:
      tab are unreliable; earlier "production build is 7x slower" was this artifact.
    - Without cross-origin isolation it's single-threaded and much slower.
    - Separation is capped at 10 minutes of audio (memory).
-3. **ZeroGPU** (designed, not built): a Hugging Face Space (Gradio + `@spaces.GPU`), offered
-   only on really slow computers, and used only if the person says yes. Waiting for our own Space: a free
-   account must be 30 days old with a verified email. Don't connect musict to other
-   people's Spaces, and don't add a "separate online" button for now. Design:
-   - **Slow** means a 4-minute song would take over ~7 minutes (~0.57x real time), judged by
-     timing real chunks, not specs (the HP and the Mac both report 8 cores), then remembered.
-     Ignore timings from hidden tabs, and allow for automatic jobs using 2 threads.
-   - `OnlineSeparator` implements `Separator`. Send the decoded audio as 16-bit WAV, not the
-     original file, so stems line up. All stems arrive at once, so there's no loop first.
-   - If online fails (allowance, busy, offline), carry on in the browser.
-   - When a computer turns out to be slow, tell the person and ask whether to use the faster
-     online GPU, saying that the song is uploaded. No means it stays in the browser. Nothing is
-     uploaded without a yes, and "nothing is uploaded" must not show once they've agreed.
-   - Tested `Neervana/stemsep` once (Apache 2.0, code at dario-loi/stemsep, same model): 4
-     minutes of generated audio took ~28 s in total. Start our copy from it, but delete files
-     right after use: it keeps them for an hour or more. It also runs one song at a time.
-   - Allowance: 2 min of GPU a day without an account, 5 with a free one; that Space reserves
-     up to 60 s per song. Whose allowance applies when musict calls a Space is undocumented.
+3. **ZeroGPU** (built: `OnlineSeparator`): offered only on slow computers, next to the browser
+   job, and used only if the person says yes to uploading. How it works:
+   - **Slow** means a 4-minute song would take over 7 minutes (`speed.ts`), judged by timing
+     real chunks, not specs (the HP and the Mac both report 8 cores), and remembered in
+     IndexedDB. Skips chunks timed in hidden tabs; allows 1.7x for automatic 2-thread jobs
+     (measured ~1.55x). No offer if less than 2 minutes are left.
+   - The browser keeps separating meanwhile. Whichever finishes first wins, so if online
+     fails nothing is lost. Asks at most once per song.
+   - Sends the decoded audio as 16-bit WAV named `song.wav`, not the original file, so stems
+     line up (checked: 0 samples off). Scaled to a 0.5 peak and scaled back, because the Space
+     turns down anything above 0.9, which would break "Other". Only accepts files from the Space.
+   - Uses the public Space `Neervana/stemsep` for now (Apache 2.0, code at dario-loi/stemsep,
+     same model). **It isn't ours:** it can vanish, runs one song at a time for everyone, and
+     keeps uploads for an hour or more. The notice in `SeparationPanel` says so.
+   - TODO once the user's Hugging Face account is 30 days old (verified email): our own copy that
+     deletes files right after use. Then change `SPACE`/`SPACE_NAME` and the notice.
+   - Measured: 4 minutes in ~28 s, 30 seconds in ~10 s, including transfers. Allowance: 2 min of GPU
+     a day without an account, 5 with a free one; the Space reserves up to 60 s per song. Whose
+     allowance applies when musict calls it is undocumented.
 
 Model (decided): `htdemucs_6s` (vocals, drums, bass, other, guitar, piano), the MIT
 ONNX export by StemSplitio (`htdemucs_6s_fp16weights.onnx`, 136 MB). Piano is the
@@ -149,7 +150,7 @@ Open questions (decide when we get there):
 6. Docker level 1: frontend served by nginx (multi-stage build), with the same
    per-path isolation headers as `public/_headers`.
 7. Gradio separation app, tested locally on the Mac.
-8. Deploy it to our own ZeroGPU Space, offered on slow computers (design above).
+8. Online option for slow computers: built, using someone else's Space. Move it to our own.
 9. Docker level 2: docker compose with frontend + separation server for self-hosters.
 
 ## How I want to work

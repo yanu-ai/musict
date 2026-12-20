@@ -165,7 +165,7 @@ class Job {
  * The model needs 44.1 kHz. Resampling happens here because OfflineAudioContext
  * doesn't exist inside workers. Audio that's already 44.1 kHz is used as is (read only).
  */
-async function to44k(audio: StereoAudio): Promise<{ left: Float32Array; right: Float32Array }> {
+export async function to44k(audio: StereoAudio): Promise<{ left: Float32Array; right: Float32Array }> {
   const { left, right, sampleRate } = audio
   if (sampleRate === SAMPLE_RATE) return { left, right }
   const ctx = new OfflineAudioContext(2, Math.ceil((left.length * SAMPLE_RATE) / sampleRate), SAMPLE_RATE)

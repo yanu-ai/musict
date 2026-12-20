@@ -12,8 +12,11 @@ export type StereoAudio = { left: Float32Array; right: Float32Array; sampleRate:
 export type Stems = Partial<Record<StemName, StereoAudio>>
 
 export type Progress = {
-  /** download: fetching the model; prepare: loading it; separate: the actual work. */
-  phase: 'download' | 'prepare' | 'separate'
+  /**
+   * In the browser: download (fetching the model), prepare (loading it), separate (the work).
+   * Online: upload (sending the song), separate, collect (fetching the stems).
+   */
+  phase: 'download' | 'prepare' | 'separate' | 'upload' | 'collect'
   /** 0 to 1 within the phase. */
   fraction: number
 }

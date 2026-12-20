@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import type { AudioEngine } from '../audio/engine'
-import { getAutoSeparate, listRecents, setAutoSeparate } from '../lib/storage'
+import { getAutoSeparate, getChunkSeconds, listRecents, setAutoSeparate, setChunkSeconds } from '../lib/storage'
 import { loadStems, saveStems } from '../lib/stemStorage'
 import { UserError, type Range, type Track } from '../lib/types'
 import { BrowserSeparator } from './browserSeparator'
-import type { Progress, SeparationJob } from './separator'
+import { chunkCount, SAMPLE_RATE } from './chunks'
+import { OnlineSeparator } from './onlineSeparator'
+import type { Progress, SeparationJob, Stems } from './separator'
+import { ChunkTimer, isSlow, minutesLeft } from './speed'
 
 /** What the Stems panel shows. */
 export type SeparationStatus =
@@ -20,6 +23,27 @@ export type SeparationStatus =
   /** `notSaved`: the stems play, but couldn't be kept for next time. */
   | { kind: 'done'; notSaved?: boolean }
   | { kind: 'error'; message: string }
+
+/** On slow computers only: the faster online option, next to the job running in the browser. */
+export type OnlineStatus =
+  /** Asking. Nothing is uploaded unless they say yes. `minutes`: what's left on this computer. */
+  | { kind: 'offer'; minutes: number }
+  | { kind: 'working'; phase: Progress['phase'] }
+  | { kind: 'failed' }
+  | { kind: 'declined' }
+
+type Job = {
+  id: number
+  controller: AbortController
+  handle: SeparationJob
+  /** Ends the job with these stems, from whichever side finished first. */
+  finish: (stems: Stems) => Promise<void>
+  fail: (message: string) => void
+  /** Set while the online GPU is working on it too. */
+  online?: boolean
+  /** The browser's error, held back while the online GPU may still succeed. */
+  browserError?: string
+}
 
 type RunningStored = { kind: 'running'; phase: Progress['phase']; fraction: number }
 /**
@@ -54,7 +78,9 @@ export function useSeparation({ engine, track, loop, onStemsReady }: Options) {
   const [lookedUp, setLookedUp] = useState<Track | null>(null)
   /** The loop whose stems were last made playable. */
   const [readyLoop, setReadyLoop] = useState<string | null>(null)
-  const job = useRef<{ id: number; controller: AbortController; handle: SeparationJob } | null>(null)
+  const [onlineSeparator] = useState(() => new OnlineSeparator())
+  const [online, setOnline] = useState<{ track: Track; status: OnlineStatus } | null>(null)
+  const job = useRef<Job | null>(null)
   const jobCounter = useRef(0)
   const latest = useRef({ loop, onStemsReady })
   useEffect(() => {
@@ -96,12 +122,53 @@ export function useSeparation({ engine, track, loop, onStemsReady }: Options) {
     }
     let lastUpdate = ''
     setStored({ track, kind: 'running', phase: 'prepare', fraction: 0 })
+    setOnline(null)
+
+    // Slow computer? Known from last time, then checked again with this song's own chunks.
+    const chunks = chunkCount(Math.ceil((audio.left.length * SAMPLE_RATE) / audio.sampleRate))
+    const timer = new ChunkTimer(background)
+    let chunksDone = 0
+    const offerIfSlow = (chunkSeconds: number) => {
+      const minutes = isSlow(chunkSeconds) ? minutesLeft(chunkSeconds, background, chunks - chunksDone) : null
+      // Only ever from "nothing yet" to an offer, so an answer is never asked for twice.
+      if (minutes !== null && current()) setOnline((now) => (now?.track === track ? now : { track, status: { kind: 'offer', minutes } }))
+    }
+    void getChunkSeconds().then((seconds) => seconds !== null && offerIfSlow(seconds))
+
+    const finish = async (stems: Stems) => {
+      if (!current()) return
+      controller.abort() // stop the side that's still working, and free its memory
+      await engine.setStems(stems, [{ start: 0, end: engine.duration }])
+      if (!current()) return
+      job.current = null
+      stemsPlayable()
+      setStored({ track, kind: 'done' })
+      setOnline(null)
+      // Keep them for next time, as long as the song is in Recent.
+      const inRecent = async () => (await listRecents()).some((r) => r.id === track.id)
+      if (!(await inRecent())) return
+      const saved = await saveStems(track.id, stems, separator.model, inRecent)
+      if (!saved) setStored((now) => (now?.track === track && now.kind === 'done' ? { ...now, notSaved: true } : now))
+    }
+    const fail = (message: string) => {
+      job.current = null
+      setOnline(null)
+      setStored({ track, kind: 'error', message })
+    }
 
     const handle = separator.separate(audio, {
       priority: latest.current.loop,
       background,
       signal: controller.signal,
       onProgress: ({ phase, fraction }) => {
+        if (phase === 'separate') {
+          chunksDone = Math.round(fraction * chunks)
+          const chunkSeconds = timer.tick()
+          if (chunkSeconds !== null && current()) {
+            void setChunkSeconds(chunkSeconds)
+            offerIfSlow(chunkSeconds)
+          }
+        }
         const percent = Math.floor(fraction * 100)
         const update = `${phase} ${percent}`
         if (!current() || update === lastUpdate) return // at most one update per percent, per phase
@@ -117,29 +184,36 @@ export function useSeparation({ engine, track, loop, onStemsReady }: Options) {
         stemsPlayable()
       },
     })
-    job.current = { id, controller, handle }
+    job.current = { id, controller, handle, finish, fail }
 
-    handle.result.then(
-      async (stems) => {
-        if (!current()) return
-        await engine.setStems(stems, [{ start: 0, end: engine.duration }])
-        if (!current()) return
-        job.current = null
-        stemsPlayable()
-        setStored({ track, kind: 'done' })
-        // Keep them for next time, as long as the song is in Recent.
-        const inRecent = async () => (await listRecents()).some((r) => r.id === track.id)
-        if (!(await inRecent())) return
-        const saved = await saveStems(track.id, stems, separator.model, inRecent)
-        if (!saved) setStored((now) => (now?.track === track && now.kind === 'done' ? { ...now, notSaved: true } : now))
-      },
-      (error) => {
-        if (!current() || controller.signal.aborted) return // cancelled: not an error
-        job.current = null
-        const message = error instanceof UserError ? error.message : `Separation stopped: ${error instanceof Error ? error.message : error}`
-        setStored({ track, kind: 'error', message })
-      },
-    )
+    handle.result.then(finish, (error) => {
+      if (!current() || controller.signal.aborted) return // cancelled: not an error
+      const message = error instanceof UserError ? error.message : `Separation stopped: ${error instanceof Error ? error.message : error}`
+      if (job.current?.online) job.current.browserError = message
+      else fail(message)
+    })
+  }
+
+  /**
+   * They said yes: upload the song and separate it on the online GPU too. The browser keeps
+   * going, so whichever finishes first wins and nothing is lost if online doesn't work.
+   */
+  const goOnline = () => {
+    const running = job.current
+    const audio = engine.audio
+    if (!running || running.online || !audio || !track) return
+    running.online = true
+    const show = (status: OnlineStatus) => job.current === running && setOnline({ track, status })
+    show({ kind: 'working', phase: 'upload' })
+    onlineSeparator
+      .separate(audio, { signal: running.controller.signal, onProgress: ({ phase }) => show({ kind: 'working', phase }) })
+      .result.then(running.finish, (error) => {
+        if (job.current !== running) return
+        console.warn('Online separation failed:', error)
+        running.online = false
+        if (running.browserError) running.fail(running.browserError)
+        else show({ kind: 'failed' })
+      })
   }
 
   // Remember whether the user allowed automatic separation.
@@ -196,6 +270,10 @@ export function useSeparation({ engine, track, loop, onStemsReady }: Options) {
 
   return {
     status,
+    /** Null unless this computer is slow and a separation is running. */
+    online: status.kind === 'running' && online?.track === track ? online.status : null,
+    goOnline,
+    stayLocal: () => track && setOnline({ track, status: { kind: 'declined' } }),
     /** Stems for this track are in the engine (the mixer can be used). */
     stemsLoaded: loadedFor !== null && loadedFor === track,
     label: separator.label,
