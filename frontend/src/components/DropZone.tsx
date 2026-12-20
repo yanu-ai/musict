@@ -34,7 +34,7 @@ export function DropZone(p: DropZoneProps) {
           </div>
           <div>
             <p className="text-xl font-semibold">Drop a song or video here</p>
-            <p className="mt-1 text-sm text-muted">MP3, WAV, M4A, FLAC or MP4. Your files stay on your computer unless you agree to upload one.</p>
+            <p className="mt-1 text-sm text-muted">MP3, WAV, M4A, FLAC or MP4. Your files stay on your device unless you agree to upload one.</p>
           </div>
           <button
             type="button"

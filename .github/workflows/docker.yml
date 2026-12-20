@@ -40,6 +40,7 @@ jobs:
 
           isolated /
           isolated /benchmark
+          isolated /privacy
           not_isolated '/youtube/?v=test'
           not_isolated /youtube
 
@@ -56,7 +57,7 @@ jobs:
 
       - name: Open it in Chrome
         run: |
-          for page in / /benchmark '/youtube/?v=test'; do
+          for page in / /benchmark /privacy '/youtube/?v=test'; do
             google-chrome --headless --no-sandbox --virtual-time-budget=10000 --dump-dom "http://localhost:8080$page" > page.html 2> chrome.log
             # The app fills #root when it starts; an empty one means it crashed.
             if grep -q '<div id="root"></div>' page.html || ! grep -q '<div id="root">' page.html; then

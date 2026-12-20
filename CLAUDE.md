@@ -58,7 +58,12 @@ drums, bass, guitar, piano, other) to hear parts clearly.
   headers, file types and that each page starts in Chrome. Also tested on the Mac with Colima (since
   removed): separating, saved stems, solo, YouTube. The build leaves out the Cloudflare visitor counter.
 - The download prompts don't give the model's size, only "Best on Wi-Fi" (the user's choice).
+- Ready to share: privacy page at `/privacy` (`Privacy.tsx`; update it whenever musict talks to a new service or
+  the online GPU moves), "Give feedback" (a Google Form, nothing required) and "Privacy" links in the footer, and
+  a link preview (`og:` tags in `index.html`, `public/preview.png`). Not tested in Firefox.
+- Phones: the layout fits, and touch devices see "Stems work best on a computer". Separating on a real phone is untested.
 - **Next up:** deciding how to use a visitor's own GPU (WebGPU), then our own Space in January.
+  GPU plan: test on a gaming PC in January with `/benchmark` before building the automatic choice (details to agree).
 - YouTube mode can't use stems (YouTube doesn't share raw audio):
   `YouTubePlayer.capabilities.stems` is false. Stems are for uploaded files only.
 - TypeScript pinned to ~6.0 because typescript-eslint doesn't support TS 7 yet.

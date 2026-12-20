@@ -11,7 +11,7 @@ import { Transport } from './components/Transport'
 import { VideoPanel } from './components/VideoPanel'
 import { Waveform } from './components/Waveform'
 import { useSections } from './hooks/useSections'
-import { homeUrl, isYouTubePage, videoIdInUrl, youTubeUrl } from './lib/routes'
+import { FEEDBACK_URL, homeUrl, isYouTubePage, privacyUrl, videoIdInUrl, youTubeUrl } from './lib/routes'
 import { useSeparation } from './separation/useSeparation'
 import {
   addRecent,
@@ -370,12 +370,12 @@ function App() {
               )}
 
               {audio.ready && !isVideo && (
-                <div className="mb-6 flex items-end justify-between gap-4">
+                <div className="mb-6 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
                   <div>
                     <p className="text-xs font-semibold tracking-[0.18em] text-muted uppercase">{status}</p>
-                    <p className="mt-2 font-mono text-4xl font-medium tracking-tight">
+                    <p className="mt-2 font-mono text-3xl font-medium tracking-tight whitespace-nowrap sm:text-4xl">
                       {formatTime(time, true)}
-                      <span className="text-xl text-faint"> / {formatTime(duration)}</span>
+                      <span className="text-base text-faint sm:text-xl"> / {formatTime(duration)}</span>
                     </p>
                   </div>
                   <PlaybackInfo speed={speed} pitch={pitch} cents={cents} />
@@ -510,6 +510,15 @@ function App() {
           />
         </div>
       </main>
+
+      <footer className="flex justify-center gap-5 text-xs text-muted lg:-my-3">
+        <a href={FEEDBACK_URL} target="_blank" rel="noreferrer" className="hover:text-accent">
+          Give feedback
+        </a>
+        <a href={privacyUrl()} target="_blank" rel="noreferrer" className="hover:text-accent">
+          Privacy
+        </a>
+      </footer>
     </div>
   )
 }
@@ -580,7 +589,7 @@ function AlignButton({ delta, onShift }: { delta: number; onShift: (d: number) =
 function PlaybackInfo({ speed, pitch, cents }: { speed: number; pitch: number; cents: number }) {
   const st = pitch + cents / 100
   return (
-    <div className="text-right font-mono text-sm whitespace-nowrap text-muted">
+    <div className="text-right font-mono text-xs whitespace-nowrap sm:text-sm text-muted">
       <div>{Math.round(speed * 100)}% speed</div>
       <div>{st === 0 ? 'Original pitch' : `${st > 0 ? '+' : ''}${Number(st.toFixed(2))} st`}</div>
     </div>

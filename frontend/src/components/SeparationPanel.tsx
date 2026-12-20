@@ -98,7 +98,8 @@ function LocalPanel({ status, stemsLoaded, onSeparate, onConfirm, onCancel }: Se
         <button type="button" onClick={onSeparate} className="neu-soft my-3 w-full rounded-full px-3 py-2 text-sm font-semibold text-accent">
           Separate stems
         </button>
-        <p className="text-faint">Runs on this computer · nothing is uploaded unless you agree</p>
+        <p className="text-faint">Runs on this device · nothing is uploaded unless you agree</p>
+        <PhoneNote />
       </Box>
     )
   }
@@ -109,6 +110,7 @@ function LocalPanel({ status, stemsLoaded, onSeparate, onConfirm, onCancel }: Se
         <p>
           First time only: downloads the AI model and saves it in this browser. Best on Wi-Fi.
         </p>
+        <PhoneNote />
         <div className="my-3 flex items-center gap-2">
           <button
             type="button"
@@ -178,6 +180,11 @@ function LocalPanel({ status, stemsLoaded, onSeparate, onConfirm, onCancel }: Se
       </div>
     </Box>
   )
+}
+
+/** Only on phones and tablets: separating needs a lot of memory, and is slow there. */
+function PhoneNote() {
+  return <p className="mt-2 hidden text-ink pointer-coarse:block">Stems work best on a computer.</p>
 }
 
 function Box({ children }: { children: React.ReactNode }) {
