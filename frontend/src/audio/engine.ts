@@ -117,9 +117,10 @@ export class AudioEngine implements Player {
     if (id !== this.loadId) return null
 
     this.mix = { left: channels[0], right: channels[1] ?? channels[0] }
-    await node.dropBuffers()
-    // Copies, because the node transfers (and so detaches) what it's given.
-    await node.addBuffers(channels.length === 1 ? [channels[0].slice(), channels[0].slice()] : channels.map((c) => c.slice()))
+    // Copies, because transferring detaches them and this.mix keeps the originals.
+    const copies = [this.mix.left.slice(), this.mix.right.slice()]
+    void node.dropBuffers()
+    await node.addBuffers(copies, buffersOf(copies))
     if (id !== this.loadId) return null
 
     this.duration = audio.duration
@@ -148,12 +149,16 @@ export class AudioEngine implements Player {
     const channels = buildStemChannels(this.mix, stems, ready, this.ctx.sampleRate)
     const node = await this.ensureStemNode()
     if (id !== this.loadId) return
-    await node.dropBuffers()
-    await node.addBuffers(channels) // transferred to the audio thread, not copied
+    // Sent together and transferred rather than copied, so the audio thread swaps old for
+    // new without a gap. Waiting in between, or copying, is audible as silence.
+    void node.dropBuffers()
+    await node.addBuffers(channels, buffersOf(channels))
     if (id !== this.loadId) return
-    // Take over from the node that was playing, at its current position.
+    // Already playing the stems: the timeline hasn't changed, so it just carries on.
+    if (this.node === node) return
+    // Take over from the plain file, at its current position.
     const input = this.currentTime
-    if (this.node !== node) this.node?.schedule({ active: false })
+    this.node?.schedule({ active: false })
     this.node = node
     this.pendingSeek = input
     node.schedule({ input, active: this.active, ...this.params() })
@@ -258,6 +263,9 @@ export class AudioEngine implements Player {
     this.node?.schedule(this.params())
   }
 }
+
+/** The memory behind each channel, to hand over to the audio thread instead of copying. */
+const buffersOf = (channels: Float32Array[]) => channels.map((c) => c.buffer)
 
 /** Reads the duration from metadata without decoding. 0 if the browser can't tell. */
 function probeDuration(file: File): Promise<number> {

@@ -23,7 +23,8 @@ declare module 'signalsmith-stretch' {
     schedule(change: StretchSchedule): Promise<StretchSchedule>
     start(when?: number | StretchSchedule): Promise<StretchSchedule>
     stop(when?: number): Promise<StretchSchedule>
-    addBuffers(channels: Float32Array[]): Promise<number>
+    /** Copies the channels unless their buffers are also listed in `transfer`. */
+    addBuffers(channels: Float32Array[], transfer?: ArrayBufferLike[]): Promise<number>
     dropBuffers(toSeconds?: number): Promise<{ start: number; end: number }>
     setUpdateInterval(seconds: number, callback?: (inputTime: number) => void): Promise<void>
     latency(): Promise<number>
