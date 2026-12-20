@@ -97,8 +97,8 @@ Order of preference:
      tab are unreliable; earlier "production build is 7x slower" was this artifact.
    - Without cross-origin isolation it's single-threaded and much slower.
    - Separation is capped at 10 minutes of audio (memory).
-3. **ZeroGPU** (designed, not built): a Hugging Face Space (Gradio + `@spaces.GPU`), used
-   automatically and only on really slow computers. Waiting for our own Space: a free
+3. **ZeroGPU** (designed, not built): a Hugging Face Space (Gradio + `@spaces.GPU`), offered
+   only on really slow computers, and used only if the person says yes. Waiting for our own Space: a free
    account must be 30 days old with a verified email. Don't connect musict to other
    people's Spaces, and don't add a "separate online" button for now. Design:
    - **Slow** means a 4-minute song would take over ~7 minutes (~0.57x real time), judged by
@@ -107,9 +107,9 @@ Order of preference:
    - `OnlineSeparator` implements `Separator`. Send the decoded audio as 16-bit WAV, not the
      original file, so stems line up. All stems arrive at once, so there's no loop first.
    - If online fails (allowance, busy, offline), carry on in the browser.
-   - No question before each upload, but the panel must say the song is being uploaded, and
-     "nothing is uploaded" must not show there. To confirm: one notice before a computer's
-     first upload, with a switch to stay local.
+   - When a computer turns out to be slow, tell the person and ask whether to use the faster
+     online GPU, saying that the song is uploaded. No means it stays in the browser. Nothing is
+     uploaded without a yes, and "nothing is uploaded" must not show once they've agreed.
    - Tested `Neervana/stemsep` once (Apache 2.0, code at dario-loi/stemsep, same model): 4
      minutes of generated audio took ~28 s in total. Start our copy from it, but delete files
      right after use: it keeps them for an hour or more. It also runs one song at a time.
@@ -149,7 +149,7 @@ Open questions (decide when we get there):
 6. Docker level 1: frontend served by nginx (multi-stage build), with the same
    per-path isolation headers as `public/_headers`.
 7. Gradio separation app, tested locally on the Mac.
-8. Deploy it to our own ZeroGPU Space, used automatically on slow computers (design above).
+8. Deploy it to our own ZeroGPU Space, offered on slow computers (design above).
 9. Docker level 2: docker compose with frontend + separation server for self-hosters.
 
 ## How I want to work
