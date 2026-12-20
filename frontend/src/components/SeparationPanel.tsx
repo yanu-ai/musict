@@ -107,7 +107,7 @@ function LocalPanel({ status, stemsLoaded, onSeparate, onConfirm, onCancel }: Se
     return (
       <Box>
         <p>
-          First time only: download the separation model ({Math.round(status.bytes / 1e6)} MB). It's saved in this browser.
+          First time only: downloads the AI model and saves it in this browser. Best on Wi-Fi.
         </p>
         <div className="my-3 flex items-center gap-2">
           <button

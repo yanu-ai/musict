@@ -178,7 +178,7 @@ export default function Benchmark() {
             </Button>
             {!!downloadMB && (
               <p className="mt-3 text-xs text-muted">
-                First time only: downloads the separation model ({downloadMB} MB), which is saved in this browser.
+                First time only: downloads the AI model and saves it in this browser. Best on Wi-Fi.
               </p>
             )}
           </div>

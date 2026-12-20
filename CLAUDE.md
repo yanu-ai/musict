@@ -12,7 +12,7 @@ drums, bass, guitar, piano, other) to hear parts clearly.
   gapless looping on the audio thread). Per-song work saved in IndexedDB (idb-keyval).
 - Stem separation: HT-Demucs 6-stem (ONNX) in the browser with `onnxruntime-web`,
   in a Web Worker, with our own chunking (`frontend/src/separation/`). See design below.
-- Later: Docker for self-hosting.
+- Docker for self-hosting: `frontend/Dockerfile` (Node build, then nginx on port 8080).
 
 ## Current state
 - Player v1 works: open a file or YouTube link, waveform, sections and markers,
@@ -54,7 +54,11 @@ drums, bass, guitar, piano, other) to hear parts clearly.
     reference (piano 12.6 vs 14.8 dB, bass 19.6 vs 24.3). Needs a listening check.
 - Deciding: the 10% overlap (listening check) and keeping the model loaded between songs.
 - `README.md` (with `docs/screenshot.png`) and an MIT `LICENSE` are in place.
-- **Next up:** more `/benchmark` results from other computers, then build plan step 6.
+- Docker level 1 works: 91.5 MB image. `.github/workflows/docker.yml` builds it on every push and checks
+  headers, file types and that each page starts in Chrome. Also tested on the Mac with Colima (since
+  removed): separating, saved stems, solo, YouTube. The build leaves out the Cloudflare visitor counter.
+- The download prompts don't give the model's size, only "Best on Wi-Fi" (the user's choice).
+- **Next up:** deciding how to use a visitor's own GPU (WebGPU), then our own Space in January.
 - YouTube mode can't use stems (YouTube doesn't share raw audio):
   `YouTubePlayer.capabilities.stems` is false. Stems are for uploaded files only.
 - TypeScript pinned to ~6.0 because typescript-eslint doesn't support TS 7 yet.
@@ -67,7 +71,7 @@ So the app is two addresses:
 - `/`: home and file mode, **isolated** (fast separation).
 - `/youtube/?v=<id>`: YouTube mode, **not isolated**.
 Headers are set per path by `frontend/public/_headers` (Cloudflare) and a plugin in
-`frontend/vite.config.ts` (dev/preview). Self-hosting (nginx) must do the same.
+`frontend/vite.config.ts` (dev/preview). Docker does it in `frontend/nginx.conf`.
 Moving between modes is a page load; a file opened from YouTube mode is handed to
 `/` through IndexedDB (`saveHandoff`/`takeHandoff` in `lib/storage.ts`, routes in
 `lib/routes.ts`).
@@ -155,8 +159,7 @@ Open questions (decide when we get there):
 3. ~~Try `htdemucs_6s` and pick the default stem set.~~ Done: 6-stem.
 4. ~~UX: download consent, progress, cancel, saving stems per song.~~ Done.
 5. Measure on a few devices; write up the tradeoffs in the README.
-6. Docker level 1: frontend served by nginx (multi-stage build), with the same
-   per-path isolation headers as `public/_headers`.
+6. ~~Docker level 1: frontend served by nginx, same per-path isolation headers.~~ Done.
 7. Gradio separation app, tested locally on the Mac.
 8. Online option for slow computers: built, using someone else's Space. Move it to our own.
 9. Docker level 2: docker compose with frontend + separation server for self-hosters.

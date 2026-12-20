@@ -25,7 +25,7 @@ export type SeparationStatus =
   /** Looking for this song's saved stems, and loading them. */
   | { kind: 'restoring' }
   /** Waiting for the one-time OK to download the model. */
-  | { kind: 'confirm'; bytes: number }
+  | { kind: 'confirm' }
   /** `loopReady`: the current loop's stems are playable (false right after the loop moves). */
   | { kind: 'running'; phase: Progress['phase']; fraction: number; hasLoop: boolean; loopReady: boolean }
   /** `notSaved`: the stems play, but couldn't be kept for next time. */
@@ -306,7 +306,7 @@ export function useSeparation({ engine, track, loop, onStemsReady }: Options) {
     /** "Separate stems": asks first if the model still needs downloading. */
     request: () => {
       if (!track) return
-      void separator.downloadSize().then((bytes) => (bytes > 0 ? setStored({ track, kind: 'confirm', bytes }) : start(false)))
+      void separator.downloadSize().then((bytes) => (bytes > 0 ? setStored({ track, kind: 'confirm' }) : start(false)))
     },
     /** The one-time OK. */
     confirm: (auto: boolean) => {

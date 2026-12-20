@@ -110,6 +110,21 @@ npm run dev
 
 Then open http://localhost:5173.
 
+### With Docker
+
+No Node.js needed, only [Docker](https://docs.docker.com/get-started/get-docker/):
+
+```
+git clone https://github.com/yanu-ai/musict.git
+cd musict
+docker build -t musict frontend
+docker run --rm -p 8080:8080 musict
+```
+
+Then open http://localhost:8080. Songs are still separated in your browser, as on the live site, and the
+AI model is still downloaded the first time. To open it from another device, put it behind HTTPS: browsers
+turn off fast separation on plain `http://` addresses other than localhost.
+
 ## Credits
 
 - [Demucs](https://github.com/facebookresearch/demucs) by Meta Research, as
