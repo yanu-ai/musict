@@ -62,6 +62,10 @@ drums, bass, guitar, piano, other) to hear parts clearly.
   the online GPU moves), "Give feedback" (a Google Form, nothing required) and "Privacy" links in the footer, and
   a link preview (`og:` tags in `index.html`, `public/preview.png`). Not tested in Firefox.
 - Phones: the layout fits, and touch devices see "Stems work best on a computer". Separating on a real phone is untested.
+- "Try a sample song" (`lib/sample.ts`): 38 s of "House of the Rising Sun" by HoliznaCC0 (CC0), 4:00.85 to 4:39.25.
+  Four AAC parts in `src/assets/sample` (3.1 MB), separated ahead of time and saved as that song's stems, so there's
+  no model download. The song is the parts added up, so they line up in every browser. Bass and piano barely play
+  there, so they sit in Other and their faders start hidden. Remake the parts if the model changes (`SEPARATION_MODEL`).
 - **Next up:** deciding how to use a visitor's own GPU (WebGPU), then our own Space in January.
   GPU plan: test on a gaming PC in January with `/benchmark` before building the automatic choice (details to agree).
 - YouTube mode can't use stems (YouTube doesn't share raw audio):

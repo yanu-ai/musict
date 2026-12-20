@@ -12,7 +12,10 @@ import { VideoPanel } from './components/VideoPanel'
 import { Waveform } from './components/Waveform'
 import { useSections } from './hooks/useSections'
 import { FEEDBACK_URL, homeUrl, isYouTubePage, privacyUrl, videoIdInUrl, youTubeUrl } from './lib/routes'
+import { SEPARATION_MODEL } from './separation/browserSeparator'
 import { useSeparation } from './separation/useSeparation'
+import { loadSample } from './lib/sample'
+import { saveStems } from './lib/stemStorage'
 import {
   addRecent,
   listRecents,
@@ -24,12 +27,27 @@ import {
   saveProject,
   takeHandoff,
   type CarriedWork,
+  type Project,
   type Recent,
 } from './lib/storage'
 import type { Stem, Track } from './lib/types'
-import { formatTime, initialStems, withAllStems } from './lib/types'
+import { fileId, formatTime, initialStems, withAllStems } from './lib/types'
 
 const round2 = (v: number) => Math.round(v * 100) / 100
+/** A song's saved work before anyone has touched it. */
+const NEW_PROJECT: Project = {
+  sections: [],
+  markers: [],
+  loop: null,
+  loopOn: true,
+  speed: 1,
+  pitch: 0,
+  cents: 0,
+  preservePitch: true,
+  stems: initialStems,
+  mirrored: false,
+  zoom: 1,
+}
 /** YouTube mode and file mode are separate pages; see lib/routes.ts. */
 const youTubePage = isYouTubePage()
 
@@ -48,6 +66,8 @@ function App() {
   /** Which track's saved work has been restored; saving waits for it so defaults never overwrite a project. */
   const [hydratedId, setHydratedId] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
+  const [sampleLoading, setSampleLoading] = useState(false)
+  const sampleRequest = useRef(0)
   /** Work to bring along when switching from a YouTube video to the user's audio file. */
   const carryOver = useRef<CarriedWork | null>(null)
   /** Imported work the user can still shift to line up with the file. */
@@ -71,6 +91,8 @@ function App() {
   // ---- Opening media and restoring saved work ----
 
   const resetWork = () => {
+    sampleRequest.current++ // a sample still loading no longer matters
+    setSampleLoading(false)
     setHydratedId(null)
     setStemsOn(false)
     setNotice(null)
@@ -106,6 +128,31 @@ function App() {
     if (youTubePage && (await saveHandoff(file, carried ?? null))) return location.assign(homeUrl())
     resetWork()
     await afterLoad(await audio.loadFile(file), file, carried)
+  }
+
+  /** Opens the built-in song. Its stems are saved first, so it opens like a song separated before. */
+  const openSample = async () => {
+    const request = ++sampleRequest.current
+    const current = () => sampleRequest.current === request
+    setNotice(null)
+    setSampleLoading(true)
+    try {
+      const { file, stems: parts } = await loadSample()
+      if (!current()) return
+      const id = fileId(file)
+      await saveStems(id, parts, SEPARATION_MODEL, async () => true)
+      // Show only the stems that play in it, unless they've already set up the mixer.
+      if (!(await loadProject(id))) {
+        const shown = initialStems.map((s) => (s.id === 'bass' || s.id === 'piano' ? { ...s, shown: false } : s))
+        await saveProject(id, { ...NEW_PROJECT, stems: shown })
+      }
+      if (current()) await openFile(file)
+    } catch (error) {
+      console.warn('The sample failed to load:', error)
+      if (current()) setNotice('Couldn’t load the sample song. Check your connection and try again.')
+    } finally {
+      if (current()) setSampleLoading(false)
+    }
   }
 
   /** From YouTube mode: pick the audio file and bring this video's work along. */
@@ -346,6 +393,8 @@ function App() {
               error={audio.error ?? notice}
               dragging={dragging}
               recents={recents}
+              sampleLoading={sampleLoading}
+              onSample={() => void openSample()}
               onBrowse={() => fileInput.current?.click()}
               onYouTube={(link) => void openYouTube(link)}
               onOpenRecent={(r) => void openRecent(r)}

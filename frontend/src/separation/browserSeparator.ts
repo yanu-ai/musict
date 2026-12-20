@@ -24,6 +24,8 @@ const MODEL_URLS = [
 ]
 const MODEL_BYTES = 136_428_532
 const MODEL_CACHE = 'musict-models'
+/** Saved with finished stems (lib/stemStorage.ts): change it with the model, and remake the sample's stems. */
+export const SEPARATION_MODEL = 'htdemucs_6s'
 /** Separation needs roughly 1–2 GB on top of playback; beyond this, 8 GB machines struggle. */
 const MAX_SEPARATION_MINUTES = 10
 
@@ -33,7 +35,7 @@ const MAX_SEPARATION_MINUTES = 10
  */
 export class BrowserSeparator implements Separator {
   readonly stems: StemName[] = ['vocals', 'drums', 'bass', 'guitar', 'piano', 'other']
-  readonly model = 'htdemucs_6s'
+  readonly model = SEPARATION_MODEL
   readonly maxDuration = MAX_SEPARATION_MINUTES * 60
 
   get label() {

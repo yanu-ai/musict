@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { UserError, type Range, type Track } from '../lib/types'
+import { fileId, UserError, type Range, type Track } from '../lib/types'
 import { AudioEngine } from './engine'
 import { PEAKS_PER_SECOND } from './peaks'
 import type { Capabilities, Player } from './player'
@@ -79,7 +79,7 @@ export function usePlayer({ speed, semitones, preservePitch, loop }: Settings) {
       const kind = file.type.startsWith('video/') ? 'video' : 'audio'
       objectUrl.current = kind === 'video' ? URL.createObjectURL(file) : null
       const loaded: Track = {
-        id: `file:${file.name}:${file.size}`,
+        id: fileId(file),
         name: file.name.replace(/\.[^.]+$/, ''),
         source: 'file',
         kind,

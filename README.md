@@ -15,6 +15,7 @@ for transcribing, so I built one for myself, then decided to share it.
 - **Slow a song down** without changing its pitch, or change the pitch without changing the speed.
 - **Split a song into six stems:** vocals, drums, bass, guitar, piano and everything else. Solo, mute or
   rebalance them while the song plays.
+- **Try a sample song** that's already split into stems, with nothing to download first.
 - **Open audio and video files** (MP3, WAV, M4A, FLAC, MP4) or **YouTube links**. Stems need a file,
   because YouTube doesn't share its audio.
 - **Pick up where you left off.** Sections, loops and finished stems are saved in your browser.
@@ -131,6 +132,7 @@ turn off fast separation on plain `http://` addresses other than localhost.
   [converted for ONNX by StemSplit](https://huggingface.co/StemSplitio/htdemucs-6s-onnx)
 - [Signalsmith Stretch](https://signalsmith-audio.co.uk/code/stretch/) for speed and pitch
 - [ONNX Runtime Web](https://onnxruntime.ai) for running the model in the browser
+- [House of the Rising Sun](https://freemusicarchive.org/music/holiznacc0/house-of-the-rising-sun) by HoliznaCC0 (CC0), the sample song
 - [stemsep](https://github.com/dario-loi/stemsep), which powers the optional online GPU
 
 ## Licence

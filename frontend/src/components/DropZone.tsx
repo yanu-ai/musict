@@ -1,5 +1,6 @@
 import { FileAudio, LoaderCircle, Play, Upload, X } from 'lucide-react'
 import { useState } from 'react'
+import { SAMPLE_CREDIT } from '../lib/sample'
 import type { Recent } from '../lib/storage'
 
 type DropZoneProps = {
@@ -7,6 +8,8 @@ type DropZoneProps = {
   error: string | null
   dragging: boolean
   recents: Recent[]
+  sampleLoading: boolean
+  onSample: () => void
   onBrowse: () => void
   onYouTube: (link: string) => void
   onOpenRecent: (recent: Recent) => void
@@ -18,7 +21,7 @@ export function DropZone(p: DropZoneProps) {
 
   return (
     <div
-      className={`neu-inset flex flex-1 flex-col items-center justify-center gap-5 overflow-y-auto rounded-3xl border-2 border-dashed p-6 text-center transition-colors sm:p-8 ${
+      className={`neu-inset flex flex-1 flex-col items-center justify-center gap-5 overflow-y-auto rounded-3xl border-2 border-dashed p-4 text-center transition-colors sm:p-8 ${
         p.dragging ? 'border-accent/70' : 'border-transparent'
       }`}
     >
@@ -36,13 +39,26 @@ export function DropZone(p: DropZoneProps) {
             <p className="text-xl font-semibold">Drop a song or video here</p>
             <p className="mt-1 text-sm text-muted">MP3, WAV, M4A, FLAC or MP4. Your files stay on your device unless you agree to upload one.</p>
           </div>
-          <button
-            type="button"
-            onClick={p.onBrowse}
-            className="neu-soft rounded-full px-6 py-2.5 text-sm font-medium transition-colors hover:text-accent"
-          >
-            Browse files
-          </button>
+          <div>
+            <div className="flex flex-wrap justify-center gap-3">
+              <button
+                type="button"
+                onClick={p.onBrowse}
+                className="neu-soft rounded-full px-6 py-2.5 text-sm font-medium transition-colors hover:text-accent"
+              >
+                Browse files
+              </button>
+              <button
+                type="button"
+                onClick={p.onSample}
+                disabled={p.sampleLoading}
+                className="neu-soft rounded-full px-6 py-2.5 text-sm font-medium text-accent transition-opacity enabled:hover:opacity-80 disabled:opacity-60"
+              >
+                {p.sampleLoading ? 'Loading the sample…' : 'Try a sample song'}
+              </button>
+            </div>
+            <p className="mt-3 text-xs text-muted">Sample: {SAMPLE_CREDIT}, already split into stems</p>
+          </div>
 
           <form
             className="flex w-full max-w-md items-center gap-2"
@@ -51,18 +67,18 @@ export function DropZone(p: DropZoneProps) {
               if (link.trim()) p.onYouTube(link)
             }}
           >
-            <span className="text-xs text-faint">or</span>
+            <span className="hidden text-xs text-faint sm:inline">or</span>
             <input
               value={link}
               onChange={(e) => setLink(e.target.value)}
-              placeholder="Paste a YouTube link"
+              placeholder="YouTube link"
               aria-label="YouTube link"
-              className="neu-inset min-w-0 flex-1 rounded-full px-4 py-2 text-sm text-ink outline-none placeholder:text-faint focus-visible:ring-1 focus-visible:ring-accent/50"
+              className="neu-inset min-w-0 flex-1 rounded-full px-3 py-2 sm:px-4 text-sm text-ink outline-none placeholder:text-faint focus-visible:ring-1 focus-visible:ring-accent/50"
             />
             <button
               type="submit"
               disabled={!link.trim()}
-              className="neu-soft rounded-full px-4 py-2 text-sm transition-colors enabled:hover:text-accent disabled:opacity-40"
+              className="neu-soft rounded-full px-3 py-2 text-sm transition-colors sm:px-4 enabled:hover:text-accent disabled:opacity-40"
             >
               Open
             </button>

@@ -23,6 +23,9 @@ export type Track = {
   details: string[]
 }
 
+/** The key an uploaded file's work, stems and Recent entry are saved under. */
+export const fileId = (file: File) => `file:${file.name}:${file.size}`
+
 // The six stems the separator makes, plus Rest: stems you don't pick play through the Rest fader.
 export const initialStems: Stem[] = [
   { id: 'vocals', name: 'Vocals', level: 0.8, muted: false, solo: false, shown: true },
