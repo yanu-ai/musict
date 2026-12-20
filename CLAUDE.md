@@ -42,6 +42,16 @@ drums, bass, guitar, piano, other) to hear parts clearly.
   downloaded model after a reload (automated Safari drops all Cache Storage).
   HP desktop, Ryzen 5 3550H (4 cores / 8 threads), 8 GB (5.92 usable), Edge 159, two runs:
   0.38x then 0.48x real time, 14.3 then 11.4 s per chunk, 71 then 35 s model load.
+  Chrome 158 on the same HP: 0.41x, 13.3 s per chunk, so the browser isn't the limit.
+- Speed-ups measured on the M3 (Dec 2026), per 7.8 s chunk; today's setup is ~4.4 s:
+  - WebGPU: 9-30 s and erratic, with both ORT GPU builds, optimizer on or off. Stems match.
+    Needs a converted 285 MB model (`kramp/htdemucs-6s-webgpu-onnx`). Not worth it here.
+  - 8 threads instead of 4: 4.6-4.9 s, slower. Not tried on the HP.
+  - That pre-optimized model on the CPU: loads in 0.6 s instead of 10.7 s, but 5.2 s per chunk
+    and twice the download. Only wins on jobs under ~15 chunks, such as a single loop.
+  - Chunk overlap 10% instead of 25%: 18% fewer chunks. Stems differ a bit more from a 50%
+    reference (piano 12.6 vs 14.8 dB, bass 19.6 vs 24.3). Needs a listening check.
+- Deciding: overlap, keeping the model loaded, and a ZeroGPU trial (needs a 30-day-old account).
 - **Next up:** build plan step 5, collecting `/benchmark` results from other computers.
 - YouTube mode can't use stems (YouTube doesn't share raw audio):
   `YouTubePlayer.capabilities.stems` is false. Stems are for uploaded files only.
