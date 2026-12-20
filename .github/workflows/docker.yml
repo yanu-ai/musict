@@ -1,0 +1,70 @@
+# On every push: build the Docker image, start musict from it, and check it works.
+name: Docker
+
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the image
+        run: docker build -t musict frontend
+
+      - name: Start it
+        run: |
+          docker run -d --name musict -p 8080:8080 musict
+          curl -s -o /dev/null --retry 20 --retry-delay 1 --retry-all-errors --fail http://localhost:8080/
+
+      - name: Check pages and headers
+        run: |
+          site=http://localhost:8080
+          fail() { echo "::error::$1" >&2; exit 1; }
+          headers() { curl -s --fail -o /dev/null -D - "$site$1" || fail "$1 didn't load"; }
+          isolated() {
+            h=$(headers "$1")
+            grep -qi '^cross-origin-opener-policy: same-origin' <<< "$h" || fail "$1 is missing COOP"
+            grep -qi '^cross-origin-embedder-policy: require-corp' <<< "$h" || fail "$1 is missing COEP"
+            echo "ok: $1 is isolated"
+          }
+          not_isolated() {
+            h=$(headers "$1")
+            if grep -qi '^cross-origin-\(opener\|embedder\)-policy' <<< "$h"; then fail "$1 must not be isolated"; fi
+            echo "ok: $1 is not isolated"
+          }
+
+          isolated /
+          isolated /benchmark
+          not_isolated '/youtube/?v=test'
+          not_isolated /youtube
+
+          # Every built file loads, is isolated (workers need it too), and scripts are labelled as JavaScript.
+          for file in $(docker exec musict ls /usr/share/nginx/html/assets); do
+            isolated "/assets/$file"
+            case $file in
+              *.js|*.mjs) grep -qi '^content-type: \(text\|application\)/javascript' <<< "$h" || fail "$file has the wrong type" ;;
+            esac
+          done
+
+          [ "$(curl -s -o /dev/null -w '%{http_code}' $site/assets/missing.js)" = 404 ] || fail "missing files should be 404"
+          if curl -s $site/ | grep -q cloudflareinsights; then fail "analytics should be removed"; fi
+
+      - name: Open it in Chrome
+        run: |
+          for page in / /benchmark '/youtube/?v=test'; do
+            google-chrome --headless --no-sandbox --virtual-time-budget=10000 --dump-dom "http://localhost:8080$page" > page.html 2> chrome.log
+            # The app fills #root when it starts; an empty one means it crashed.
+            if grep -q '<div id="root"></div>' page.html || ! grep -q '<div id="root">' page.html; then
+              cat chrome.log; echo "::error::$page didn't start"; exit 1
+            fi
+            echo "ok: $page starts"
+          done
+
+      - name: Server log
+        if: failure()
+        run: docker logs musict
