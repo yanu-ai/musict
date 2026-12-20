@@ -51,7 +51,7 @@ drums, bass, guitar, piano, other) to hear parts clearly.
     and twice the download. Only wins on jobs under ~15 chunks, such as a single loop.
   - Chunk overlap 10% instead of 25%: 18% fewer chunks. Stems differ a bit more from a 50%
     reference (piano 12.6 vs 14.8 dB, bass 19.6 vs 24.3). Needs a listening check.
-- Deciding: overlap, keeping the model loaded, and a ZeroGPU trial (needs a 30-day-old account).
+- Deciding: the 10% overlap (listening check) and keeping the model loaded between songs.
 - **Next up:** build plan step 5, collecting `/benchmark` results from other computers.
 - YouTube mode can't use stems (YouTube doesn't share raw audio):
   `YouTubePlayer.capabilities.stems` is false. Stems are for uploaded files only.
@@ -97,10 +97,24 @@ Order of preference:
      tab are unreliable; earlier "production build is 7x slower" was this artifact.
    - Without cross-origin isolation it's single-threaded and much slower.
    - Separation is capped at 10 minutes of audio (memory).
-3. **ZeroGPU**: a Hugging Face Space (Gradio + `@spaces.GPU`) for devices that
-   can't run it locally. Each visitor has a small daily GPU quota.
-
-A setting lets the user override: Automatic / This browser / Local server.
+3. **ZeroGPU** (designed, not built): a Hugging Face Space (Gradio + `@spaces.GPU`), used
+   automatically and only on really slow computers. Waiting for our own Space: a free
+   account must be 30 days old with a verified email. Don't connect musict to other
+   people's Spaces, and don't add a "separate online" button for now. Design:
+   - **Slow** means a 4-minute song would take over ~7 minutes (~0.57x real time), judged by
+     timing real chunks, not specs (the HP and the Mac both report 8 cores), then remembered.
+     Ignore timings from hidden tabs, and allow for automatic jobs using 2 threads.
+   - `OnlineSeparator` implements `Separator`. Send the decoded audio as 16-bit WAV, not the
+     original file, so stems line up. All stems arrive at once, so there's no loop first.
+   - If online fails (allowance, busy, offline), carry on in the browser.
+   - No question before each upload, but the panel must say the song is being uploaded, and
+     "nothing is uploaded" must not show there. To confirm: one notice before a computer's
+     first upload, with a switch to stay local.
+   - Tested `Neervana/stemsep` once (Apache 2.0, code at dario-loi/stemsep, same model): 4
+     minutes of generated audio took ~28 s in total. Start our copy from it, but delete files
+     right after use: it keeps them for an hour or more. It also runs one song at a time.
+   - Allowance: 2 min of GPU a day without an account, 5 with a free one; that Space reserves
+     up to 60 s per song. Whose allowance applies when musict calls a Space is undocumented.
 
 Model (decided): `htdemucs_6s` (vocals, drums, bass, other, guitar, piano), the MIT
 ONNX export by StemSplitio (`htdemucs_6s_fp16weights.onnx`, 136 MB). Piano is the
@@ -135,7 +149,7 @@ Open questions (decide when we get there):
 6. Docker level 1: frontend served by nginx (multi-stage build), with the same
    per-path isolation headers as `public/_headers`.
 7. Gradio separation app, tested locally on the Mac.
-8. Deploy it to ZeroGPU as the public fallback.
+8. Deploy it to our own ZeroGPU Space, used automatically on slow computers (design above).
 9. Docker level 2: docker compose with frontend + separation server for self-hosters.
 
 ## How I want to work
