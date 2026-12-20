@@ -40,6 +40,8 @@ drums, bass, guitar, piano, other) to hear parts clearly.
 - Safari 17.6 tested on the live site: separating, moving the loop, soloing and reopening
   saved stems all work. Still to confirm in a normal window: that Safari keeps the
   downloaded model after a reload (automated Safari drops all Cache Storage).
+  HP desktop, Ryzen 5 3550H (4 cores / 8 threads), 8 GB (5.92 usable), Edge 159, two runs:
+  0.38x then 0.48x real time, 14.3 then 11.4 s per chunk, 71 then 35 s model load.
 - **Next up:** build plan step 5, collecting `/benchmark` results from other computers.
 - YouTube mode can't use stems (YouTube doesn't share raw audio):
   `YouTubePlayer.capabilities.stems` is false. Stems are for uploaded files only.
