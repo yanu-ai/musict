@@ -1,6 +1,6 @@
 import { Check, X } from 'lucide-react'
 import { useState } from 'react'
-import { SPACE_NAME } from '../separation/onlineSeparator'
+import { SPACE_NAME, type OnlineFailure } from '../separation/onlineSeparator'
 import type { OnlineStatus, SeparationStatus } from '../separation/useSeparation'
 
 type SeparationPanelProps = {
@@ -26,10 +26,22 @@ export function SeparationPanel(props: SeparationPanelProps) {
   )
 }
 
+const WHY_FAILED: Record<OnlineFailure, string> = {
+  limit: "Today's free online runs are used up. Everyone shares them, so try again tomorrow.",
+  busy: 'The online GPU is too busy right now.',
+  unreachable: "Couldn't reach the online GPU.",
+  problem: "The online GPU couldn't separate this song.",
+}
+
 function OnlinePanel({ status, onGoOnline, onStayLocal }: { status: OnlineStatus; onGoOnline: () => void; onStayLocal: () => void }) {
   if (status.kind === 'declined') return null
   if (status.kind === 'failed') {
-    return <Box>The online GPU isn't available right now. Your song is still being separated on this computer.</Box>
+    return (
+      <Box>
+        <p className="text-ink">{WHY_FAILED[status.reason]}</p>
+        <p className="mt-1">Your song is still being separated on this computer.</p>
+      </Box>
+    )
   }
   if (status.kind === 'working') {
     return (
@@ -43,12 +55,9 @@ function OnlinePanel({ status, onGoOnline, onStayLocal }: { status: OnlineStatus
   }
   return (
     <Box>
-      <p className="text-ink">This song needs about {status.minutes} more minutes on this computer.</p>
-      <p className="mt-2">A free online GPU should take about a minute. Your song would be uploaded to Hugging Face for that.</p>
-      <p className="mt-2">
-        The service ({SPACE_NAME}) is run by someone else, not musict. It may keep your song for an hour or more, and musict can't delete
-        it. Don't use it for anything private.
-      </p>
+      <p className="text-ink">About {status.minutes} minutes left on this computer.</p>
+      <p className="mt-2">Want it faster? A free online GPU takes about 1 minute.</p>
+      <p className="mt-2">It sends a copy of your song to {SPACE_NAME} on Hugging Face, and they may not delete it right away.</p>
       <button type="button" onClick={onGoOnline} className="neu-soft mt-3 w-full rounded-full px-3 py-2 text-sm font-semibold text-accent">
         Upload to the faster GPU
       </button>

@@ -1,11 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import type { AudioEngine } from '../audio/engine'
-import { getAutoSeparate, getChunkSeconds, listRecents, setAutoSeparate, setChunkSeconds } from '../lib/storage'
+import {
+  getAutoSeparate,
+  getChunkSeconds,
+  getOnlineLimitAt,
+  listRecents,
+  setAutoSeparate,
+  setChunkSeconds,
+  setOnlineLimitAt,
+} from '../lib/storage'
 import { loadStems, saveStems } from '../lib/stemStorage'
 import { UserError, type Range, type Track } from '../lib/types'
 import { BrowserSeparator } from './browserSeparator'
 import { chunkCount, SAMPLE_RATE } from './chunks'
-import { OnlineSeparator } from './onlineSeparator'
+import { OnlineError, OnlineSeparator, type OnlineFailure } from './onlineSeparator'
 import type { Progress, SeparationJob, Stems } from './separator'
 import { ChunkTimer, isSlow, minutesLeft } from './speed'
 
@@ -29,7 +37,7 @@ export type OnlineStatus =
   /** Asking. Nothing is uploaded unless they say yes. `minutes`: what's left on this computer. */
   | { kind: 'offer'; minutes: number }
   | { kind: 'working'; phase: Progress['phase'] }
-  | { kind: 'failed' }
+  | { kind: 'failed'; reason: OnlineFailure }
   | { kind: 'declined' }
 
 type Job = {
@@ -51,6 +59,12 @@ type RunningStored = { kind: 'running'; phase: Progress['phase']; fraction: numb
  * opening makes a new Track object: compare those, not ids, or reopening a song looks done.
  */
 type Stored = (Exclude<SeparationStatus, { kind: 'unavailable' | 'running' }> | RunningStored) & { track: Track }
+
+/**
+ * How long to hide the online offer after its free runs ran out. The song is uploaded before
+ * the Space says so, so offering it again straight away would upload songs for nothing.
+ */
+const HIDE_AFTER_LIMIT_MS = 3 * 60 * 60_000
 
 const loopKey = (loop: Range | null) => (loop ? `${loop.start}-${loop.end}` : null)
 
@@ -128,12 +142,17 @@ export function useSeparation({ engine, track, loop, onStemsReady }: Options) {
     const chunks = chunkCount(Math.ceil((audio.left.length * SAMPLE_RATE) / audio.sampleRate))
     const timer = new ChunkTimer(background)
     let chunksDone = 0
+    let canOffer = false // until we know the free runs weren't used up recently
     const offerIfSlow = (chunkSeconds: number) => {
+      if (!canOffer) return
       const minutes = isSlow(chunkSeconds) ? minutesLeft(chunkSeconds, background, chunks - chunksDone) : null
       // Only ever from "nothing yet" to an offer, so an answer is never asked for twice.
       if (minutes !== null && current()) setOnline((now) => (now?.track === track ? now : { track, status: { kind: 'offer', minutes } }))
     }
-    void getChunkSeconds().then((seconds) => seconds !== null && offerIfSlow(seconds))
+    void Promise.all([getChunkSeconds(), getOnlineLimitAt()]).then(([seconds, limitAt]) => {
+      canOffer = Date.now() - limitAt > HIDE_AFTER_LIMIT_MS
+      if (seconds !== null) offerIfSlow(seconds)
+    })
 
     const finish = async (stems: Stems) => {
       if (!current()) return
@@ -210,9 +229,11 @@ export function useSeparation({ engine, track, loop, onStemsReady }: Options) {
       .result.then(running.finish, (error) => {
         if (job.current !== running) return
         console.warn('Online separation failed:', error)
+        const reason = error instanceof OnlineError ? error.reason : 'problem'
+        if (reason === 'limit') void setOnlineLimitAt(Date.now())
         running.online = false
         if (running.browserError) running.fail(running.browserError)
-        else show({ kind: 'failed' })
+        else show({ kind: 'failed', reason })
       })
   }
 

@@ -111,11 +111,16 @@ Order of preference:
    - Uses the public Space `Neervana/stemsep` for now (Apache 2.0, code at dario-loi/stemsep,
      same model). **It isn't ours:** it can vanish, runs one song at a time for everyone, and
      keeps uploads for an hour or more. The notice in `SeparationPanel` says so.
+   - Measured: 4 minutes in ~28 s, 30 seconds in ~10 s, including transfers. Worked on the HP.
+   - **The free runs are one shared pool** for everyone not signed in to Hugging Face, on every
+     copy of musict, local ones included: about 3 a day as seen so far, refused from two different
+     networks. The refusal only comes after the upload, so the offer is then hidden for 3 hours.
+     The panel says why online failed (`OnlineFailure`), in our words, not the Space's.
+   - For people to use their own allowance (5 min a day): "Sign in with Hugging Face". Needs our
+     own Space, since a stranger's shouldn't receive anyone's login. Alternative to consider:
+     separate on the Space's own page, then load the stems into musict from files.
    - TODO once the user's Hugging Face account is 30 days old (verified email): our own copy that
      deletes files right after use. Then change `SPACE`/`SPACE_NAME` and the notice.
-   - Measured: 4 minutes in ~28 s, 30 seconds in ~10 s, including transfers. Allowance: 2 min of GPU
-     a day without an account, 5 with a free one; the Space reserves up to 60 s per song. Whose
-     allowance applies when musict calls it is undocumented.
 
 Model (decided): `htdemucs_6s` (vocals, drums, bass, other, guitar, piano), the MIT
 ONNX export by StemSplitio (`htdemucs_6s_fp16weights.onnx`, 136 MB). Piano is the

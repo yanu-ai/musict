@@ -17,6 +17,20 @@ const SAFE_PEAK = 0.5
 const WANTED: StemName[] = ['vocals', 'drums', 'bass', 'guitar', 'piano']
 
 /**
+ * Why it didn't work. limit: the free runs are used up; they're one pool shared by everyone who
+ * isn't signed in to Hugging Face, on any copy of musict. busy: took too long.
+ */
+export type OnlineFailure = 'limit' | 'busy' | 'unreachable' | 'problem'
+
+export class OnlineError extends Error {
+  readonly reason: OnlineFailure
+  constructor(reason: OnlineFailure, detail: string) {
+    super(detail)
+    this.reason = reason
+  }
+}
+
+/**
  * Separates on an online GPU. This uploads the song, so only use it after the person agreed.
  * All stems arrive together, so `priority` and `onPartial` don't apply.
  */
@@ -40,10 +54,12 @@ async function run(audio: StereoAudio, { signal, onProgress }: SeparateOptions):
   const controller = new AbortController()
   const stop = () => controller.abort(signal?.reason)
   signal?.addEventListener('abort', stop, { once: true })
-  const timer = setTimeout(() => controller.abort(new Error('The online GPU took too long.')), TIMEOUT_MS)
+  const timer = setTimeout(() => controller.abort(new OnlineError('busy', 'Timed out')), TIMEOUT_MS)
   const request = async (path: string, init: RequestInit = {}) => {
-    const response = await fetch(new URL(path, SPACE), { ...init, signal: controller.signal, referrerPolicy: 'no-referrer' })
-    if (!response.ok) throw new Error(`The online GPU answered with HTTP ${response.status}.`)
+    const response = await fetch(new URL(path, SPACE), { ...init, signal: controller.signal, referrerPolicy: 'no-referrer' }).catch((e) => {
+      throw e instanceof TypeError ? new OnlineError('unreachable', e.message) : e // fetch's network errors are TypeErrors
+    })
+    if (!response.ok) throw new OnlineError('unreachable', `HTTP ${response.status}`)
     return response
   }
 
@@ -73,10 +89,10 @@ async function run(audio: StereoAudio, { signal, onProgress }: SeparateOptions):
     for (const [i, name] of WANTED.entries()) {
       onProgress?.({ phase: 'collect', fraction: i / WANTED.length })
       const url = files.get(name)
-      if (!url) throw new Error(`The online GPU didn't return ${name}.`)
+      if (!url) throw new OnlineError('problem', `No ${name} returned`)
       const bytes = await (await request(url)).arrayBuffer()
       const decoded = await new OfflineAudioContext(2, 1, SAMPLE_RATE).decodeAudioData(bytes)
-      if (Math.abs(decoded.length - length) > SAMPLE_RATE / 10) throw new Error('The online stems don’t match the song’s length.')
+      if (Math.abs(decoded.length - length) > SAMPLE_RATE / 10) throw new OnlineError('problem', 'Stems have a different length')
       const channel = (c: number) => {
         const out = new Float32Array(length)
         const samples = decoded.getChannelData(Math.min(c, decoded.numberOfChannels - 1))
@@ -98,14 +114,16 @@ async function finished(response: Response): Promise<unknown> {
   let buffer = ''
   for (;;) {
     const { done, value } = await reader.read()
-    if (done) throw new Error('The online GPU closed the connection.')
+    if (done) throw new OnlineError('unreachable', 'Connection closed')
     buffer += value
     const events = buffer.split('\n\n')
     buffer = events.pop()!
     for (const event of events) {
       const kind = event.match(/^event: (.*)$/m)?.[1]
-      if (kind === 'error') throw new Error('The online GPU couldn’t separate this song.') // e.g. daily limit reached
-      if (kind === 'complete') return JSON.parse(event.match(/^data: (.*)$/m)?.[1] ?? 'null')
+      const data = event.match(/^data: (.*)$/m)?.[1] ?? 'null'
+      // For example: "You have exceeded your ZeroGPU runs limit. Authenticate with…"
+      if (kind === 'error') throw new OnlineError(/exceeded|quota|limit/i.test(data) ? 'limit' : 'problem', data)
+      if (kind === 'complete') return JSON.parse(data)
     }
   }
 }

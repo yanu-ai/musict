@@ -56,6 +56,10 @@ export const setAutoSeparate = (on: boolean) => safe(() => set('autoSeparate', o
 export const getChunkSeconds = () => safe(async () => (await get<number>('chunkSeconds', meta)) ?? null, null)
 export const setChunkSeconds = (seconds: number) => safe(() => set('chunkSeconds', seconds, meta), undefined)
 
+/** When the online GPU last said its free runs were used up (ms since 1970), or 0. */
+export const getOnlineLimitAt = () => safe(async () => (await get<number>('onlineLimitAt', meta)) ?? 0, 0)
+export const setOnlineLimitAt = (time: number) => safe(() => set('onlineLimitAt', time, meta), undefined)
+
 export const listRecents = () => safe(async () => (await get<Recent[]>('recents', meta)) ?? [], [] as Recent[])
 
 /**
