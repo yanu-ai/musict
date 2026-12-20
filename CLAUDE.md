@@ -36,7 +36,8 @@ drums, bass, guitar, piano, other) to hear parts clearly.
 - Speed test at `/benchmark` (`Benchmark.tsx`, not linked from the app): times the real
   separator on 60 s of generated audio (11 chunks) with a "Copy results" button. Same
   test everywhere, so results compare directly. M3 MacBook Air (8 GB), Chrome: 1.36x real
-  time, 4.0 s per chunk, 10.9 s model load. Safari 17.6 (real song): ~6-7 s per chunk.
+  time, 4.0 s per chunk, 10.9 s model load. Safari 17.6, two runs: 0.94x then 0.84x,
+  5.8 then 6.5 s per chunk, 15.5 then 17.3 s load.
 - Safari 17.6 tested on the live site: separating, moving the loop, soloing and reopening
   saved stems all work. Still to confirm in a normal window: that Safari keeps the
   downloaded model after a reload (automated Safari drops all Cache Storage).
@@ -52,7 +53,8 @@ drums, bass, guitar, piano, other) to hear parts clearly.
   - Chunk overlap 10% instead of 25%: 18% fewer chunks. Stems differ a bit more from a 50%
     reference (piano 12.6 vs 14.8 dB, bass 19.6 vs 24.3). Needs a listening check.
 - Deciding: the 10% overlap (listening check) and keeping the model loaded between songs.
-- **Next up:** build plan step 5, collecting `/benchmark` results from other computers.
+- `README.md` is written. Still to add: a screenshot (`docs/screenshot.png`, see the comment there).
+- **Next up:** more `/benchmark` results from other computers, then build plan step 6.
 - YouTube mode can't use stems (YouTube doesn't share raw audio):
   `YouTubePlayer.capabilities.stems` is false. Stems are for uploaded files only.
 - TypeScript pinned to ~6.0 because typescript-eslint doesn't support TS 7 yet.
