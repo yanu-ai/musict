@@ -7,9 +7,7 @@
 I'm a musician who learns mostly by ear. I could never find a free tool that did everything I wanted
 for transcribing, so I built one for myself, then decided to share it.
 
-<!-- Screenshot: a song with a loop marked and one stem soloed. Save it as docs/screenshot.png, then use:
-![musict with a loop marked and the bass soloed](docs/screenshot.png)
--->
+![musict playing a song, with its waveform and loop controls in the middle and the six-stem mixer on the right](docs/screenshot.png)
 
 ## What it does
 
@@ -119,3 +117,7 @@ Then open http://localhost:5173.
 - [Signalsmith Stretch](https://signalsmith-audio.co.uk/code/stretch/) for speed and pitch
 - [ONNX Runtime Web](https://onnxruntime.ai) for running the model in the browser
 - [stemsep](https://github.com/dario-loi/stemsep), which powers the optional online GPU
+
+## Licence
+
+[MIT](LICENSE)

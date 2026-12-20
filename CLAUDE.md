@@ -53,7 +53,7 @@ drums, bass, guitar, piano, other) to hear parts clearly.
   - Chunk overlap 10% instead of 25%: 18% fewer chunks. Stems differ a bit more from a 50%
     reference (piano 12.6 vs 14.8 dB, bass 19.6 vs 24.3). Needs a listening check.
 - Deciding: the 10% overlap (listening check) and keeping the model loaded between songs.
-- `README.md` is written. Still to add: a screenshot (`docs/screenshot.png`, see the comment there).
+- `README.md` (with `docs/screenshot.png`) and an MIT `LICENSE` are in place.
 - **Next up:** more `/benchmark` results from other computers, then build plan step 6.
 - YouTube mode can't use stems (YouTube doesn't share raw audio):
   `YouTubePlayer.capabilities.stems` is false. Stems are for uploaded files only.
