@@ -6,7 +6,7 @@ drums, bass, guitar, piano, other) to hear parts clearly.
 
 ## Stack
 - Frontend: React 19 + TypeScript + Vite + Tailwind, in `frontend/`.
-  Hosted on Cloudflare Workers (static assets) at https://musict.davefol8.workers.dev,
+  Hosted on Cloudflare Workers (static assets) at https://musict.iyanu.workers.dev,
   built and deployed by Cloudflare on every push to `main` (`frontend/wrangler.jsonc`).
 - Audio: Web Audio API + signalsmith-stretch (time-stretch, pitch shift and
   gapless looping on the audio thread). Per-song work saved in IndexedDB (idb-keyval).
