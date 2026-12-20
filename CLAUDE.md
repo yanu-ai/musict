@@ -121,7 +121,8 @@ Order of preference:
    - For people to use their own allowance (5 min a day): "Sign in with Hugging Face". Needs our
      own Space, since a stranger's shouldn't receive anyone's login. Alternative to consider:
      separate on the Space's own page, then load the stems into musict from files.
-   - TODO once the user's Hugging Face account is 30 days old (verified email): our own copy that
+   - TODO from about 2027-01-20, once the user's Hugging Face account (made 2026-12-20, email
+     verified) is over 30 days old, which free ZeroGPU hosting requires: our own copy that
      deletes files right after use. Then change `SPACE`/`SPACE_NAME` and the notice.
 
 Model (decided): `htdemucs_6s` (vocals, drums, bass, other, guitar, piano), the MIT
@@ -136,8 +137,8 @@ GainNode per stem after stretching, so stems never drift and faders are instant.
 
 Rules:
 - Ask before downloading the model (136 MB). Download on first "Separate", not on
-  page load. TODO: host our own copy on the Hugging Face Hub with a versioned filename
-  (it currently loads from StemSplitio's repo).
+  page load. It loads from our own copy, `yanu-ai/htdemucs-6s-onnx` on Hugging Face, pinned to a
+  commit; StemSplitio's original (same bytes) is the backup, and copies saved from it still count.
 - Save stems per song so nothing is separated twice.
 - Servers delete uploaded audio right after processing and never store or re-serve it.
 - One Python separation app (Gradio) serves both ZeroGPU and the Docker backend.

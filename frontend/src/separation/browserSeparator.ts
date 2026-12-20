@@ -16,8 +16,12 @@ import {
 import type { SeparateOptions, SeparationJob, Separator, StemName, Stems, StereoAudio } from './separator'
 
 // HT-Demucs 6-stem, exported to ONNX by StemSplit (MIT). fp16-stored weights: half the download,
-// same quality (it computes in fp32). TODO: host our own copy with a versioned filename (CLAUDE.md).
-const MODEL_URL = 'https://huggingface.co/StemSplitio/htdemucs-6s-onnx/resolve/main/htdemucs_6s_fp16weights.onnx'
+// same quality (it computes in fp32). Our own copy, pinned to a commit so it can't change under
+// us, then the original it was copied from: same bytes, so either one will do.
+const MODEL_URLS = [
+  'https://huggingface.co/yanu-ai/htdemucs-6s-onnx/resolve/6afcd473c8407daef6b87fb7016986b18e0beb0b/htdemucs_6s_fp16weights.onnx',
+  'https://huggingface.co/StemSplitio/htdemucs-6s-onnx/resolve/main/htdemucs_6s_fp16weights.onnx',
+]
 const MODEL_BYTES = 136_428_532
 const MODEL_CACHE = 'musict-models'
 /** Separation needs roughly 1–2 GB on top of playback; beyond this, 8 GB machines struggle. */
@@ -38,8 +42,9 @@ export class BrowserSeparator implements Separator {
 
   async downloadSize() {
     try {
-      const cached = await (await caches.open(MODEL_CACHE)).match(MODEL_URL)
-      return cached ? 0 : MODEL_BYTES
+      const cache = await caches.open(MODEL_CACHE)
+      for (const url of MODEL_URLS) if (await cache.match(url)) return 0
+      return MODEL_BYTES
     } catch {
       return MODEL_BYTES
     }
@@ -120,7 +125,7 @@ class Job {
         })
 
       onProgress?.({ phase: 'prepare', fraction: 0 })
-      await ask({ type: 'init', modelUrl: MODEL_URL, modelCache: MODEL_CACHE, threads: background ? 2 : 4 })
+      await ask({ type: 'init', modelUrls: MODEL_URLS, modelCache: MODEL_CACHE, threads: background ? 2 : 4 })
 
       const done = new Array<boolean>(count).fill(false)
       const remaining = new Set(done.map((_, i) => i))

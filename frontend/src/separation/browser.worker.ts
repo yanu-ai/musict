@@ -18,7 +18,8 @@ ort.env.wasm.wasmPaths = {
 
 /** Page → worker. */
 export type WorkerRequest =
-  | { type: 'init'; modelUrl: string; modelCache: string; threads: number }
+  /** `modelUrls`: the same model in several places, tried in order. */
+  | { type: 'init'; modelUrls: string[]; modelCache: string; threads: number }
   /** One chunk, exactly SEGMENT samples per channel (zero-padded at the end of the song). */
   | { type: 'chunk'; index: number; left: Float32Array<ArrayBuffer>; right: Float32Array<ArrayBuffer> }
 
@@ -37,11 +38,31 @@ const post = (message: WorkerMessage, transfer: Transferable[] = []) => scope.po
 let session: ort.InferenceSession | null = null
 
 /** The model from Cache Storage, or downloaded (with progress) and cached for next time. */
-async function loadModelBytes(url: string, cacheName: string): Promise<ArrayBuffer> {
+async function loadModelBytes(urls: string[], cacheName: string): Promise<ArrayBuffer> {
   const cache = await caches.open(cacheName)
-  const cached = await cache.match(url)
-  if (cached) return cached.arrayBuffer()
+  for (const url of urls) {
+    const cached = await cache.match(url)
+    if (cached) return cached.arrayBuffer()
+  }
 
+  let failure: unknown
+  for (const url of urls) {
+    let blob: Blob
+    try {
+      blob = await download(url)
+    } catch (error) {
+      failure ??= error
+      continue
+    }
+    await cache.put(url, new Response(blob))
+    // Drop older models (e.g. a previous version) so they don't keep using disk space.
+    for (const request of await cache.keys()) if (request.url !== url) await cache.delete(request)
+    return blob.arrayBuffer()
+  }
+  throw failure
+}
+
+async function download(url: string): Promise<Blob> {
   const host = new URL(url).host
   const failed = (detail: string) =>
     new Error(`Couldn't download the separation model from ${host} (${detail}). Check your connection, or whether a content blocker is stopping it.`)
@@ -70,16 +91,12 @@ async function loadModelBytes(url: string, cacheName: string): Promise<ArrayBuff
   } catch {
     throw failed('the connection dropped during the download')
   }
-  const blob = new Blob(chunks)
-  await cache.put(url, new Response(blob))
-  // Drop older models (e.g. a previous version) so they don't keep using disk space.
-  for (const request of await cache.keys()) if (request.url !== url) await cache.delete(request)
-  return blob.arrayBuffer()
+  return new Blob(chunks)
 }
 
-async function init(modelUrl: string, modelCache: string, threads: number) {
+async function init(modelUrls: string[], modelCache: string, threads: number) {
   ort.env.wasm.numThreads = threads // ONNX Runtime falls back to 1 if the page isn't cross-origin isolated
-  const model = await loadModelBytes(modelUrl, modelCache)
+  const model = await loadModelBytes(modelUrls, modelCache)
   session = await ort.InferenceSession.create(model, {
     executionProviders: ['wasm'],
     // ONNX Runtime's graph optimizer runs out of memory on this model (std::bad_alloc);
@@ -102,7 +119,7 @@ async function separateChunk(index: number, left: Float32Array<ArrayBuffer>, rig
 
 scope.onmessage = async ({ data }: MessageEvent<WorkerRequest>) => {
   try {
-    if (data.type === 'init') await init(data.modelUrl, data.modelCache, data.threads)
+    if (data.type === 'init') await init(data.modelUrls, data.modelCache, data.threads)
     else await separateChunk(data.index, data.left, data.right)
   } catch (error) {
     post({ type: 'error', message: error instanceof Error ? error.message : String(error) })
