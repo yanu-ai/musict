@@ -61,6 +61,8 @@ function App() {
 
   // Mixer settings → stem volumes (all at full volume when stems are off, i.e. the original).
   useEffect(() => audio.engine.setStemGains(stemGains(stems, stemsOn)), [audio.engine, stems, stemsOn])
+  const mixerSet = Object.values(stemGains(stems, stemsOn)).some((gain) => gain !== 1)
+  const playingOriginal = mixerSet && separation.stemsLoaded && !audio.engine.isSeparatedAt(time)
 
   useEffect(() => {
     void listRecents().then(setRecents)
@@ -476,6 +478,7 @@ function App() {
           <StemMixer
             capabilities={caps}
             stemsReady={separation.stemsLoaded}
+            playingOriginal={playingOriginal}
             separation={
               <SeparationPanel
                 status={separation.status}

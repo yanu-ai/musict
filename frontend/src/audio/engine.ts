@@ -39,6 +39,10 @@ export class AudioEngine implements Player {
   private stemGains = new Map<StemName, GainNode>()
   /** Last volumes asked for, so they apply even if the stems node is created later. */
   private gainValues: Partial<Record<StemName, number>> = {}
+  /** Parts of the song whose stems are loaded in the stems node. */
+  private separated: Range[] = []
+  /** Whether the mixer's volumes are in effect, or the original is playing (see applyGains). */
+  private mixerApplies = false
   private ready: Promise<SignalsmithStretchNode> | null = null
   private loadId = 0
   /** The decoded file, kept for building stems and for separation. */
@@ -69,6 +73,11 @@ export class AudioEngine implements Player {
   /** True once stems are playing (even partially). */
   get hasStems(): boolean {
     return this.node !== null && this.node !== this.mixNode
+  }
+
+  /** Whether stems are loaded for this moment of the song. Elsewhere the original plays. */
+  isSeparatedAt(time: number): boolean {
+    return this.separated.some((r) => time >= r.start && time < r.end)
   }
 
   // Created lazily so the AudioContext starts from a user gesture (file pick or drop).
@@ -154,27 +163,42 @@ export class AudioEngine implements Player {
     void node.dropBuffers()
     await node.addBuffers(channels, buffersOf(channels))
     if (id !== this.loadId) return
+    this.separated = ready
     // Already playing the stems: the timeline hasn't changed, so it just carries on.
-    if (this.node === node) return
+    if (this.node === node) return this.applyGains()
     // Take over from the plain file, at its current position.
     const input = this.currentTime
     this.node?.schedule({ active: false })
     this.node = node
     this.pendingSeek = input
     node.schedule({ input, active: this.active, ...this.params() })
+    this.applyGains()
   }
 
-  /** Volume per stem (1 = as separated). Smoothed over ~15 ms so changes don't click. */
+  /** Volume per stem (1 = as separated). */
   setStemGains(gains: Partial<Record<StemName, number>>) {
     this.gainValues = { ...this.gainValues, ...gains }
-    if (!this.ctx) return
-    for (const [name, value] of Object.entries(gains)) {
-      this.stemGains.get(name as StemName)?.gain.setTargetAtTime(value, this.ctx.currentTime, 0.015)
+    this.applyGains(true)
+  }
+
+  /**
+   * Applies the mixer's volumes where the song is separated, and full volume (the original)
+   * where it isn't: there the whole mix is in Other, so a solo or mute would play silence or
+   * do nothing. Runs on every clock update; only acts when the playhead crosses over, or if
+   * the volumes changed. Smoothed over ~15 ms so changes don't click.
+   */
+  private applyGains(changed = false) {
+    const applies = this.isSeparatedAt(this.currentTime)
+    if (!this.ctx || (applies === this.mixerApplies && !changed)) return
+    this.mixerApplies = applies
+    for (const [name, node] of this.stemGains) {
+      node.gain.setTargetAtTime(applies ? (this.gainValues[name] ?? 1) : 1, this.ctx.currentTime, 0.015)
     }
   }
 
   /** Back to the plain file. */
   private async dropStems() {
+    this.separated = []
     if (!this.stemNode || !this.mixNode) return
     const stemNode = await this.stemNode
     if (this.node === stemNode) {
@@ -192,7 +216,10 @@ export class AudioEngine implements Player {
       numberOfOutputs: 1,
       outputChannelCount: [PLAYBACK_STEMS.length * 2],
     }).then((node) => {
-      node.setUpdateInterval(1 / 60, () => (this.pendingSeek = null))
+      node.setUpdateInterval(1 / 60, () => {
+        this.pendingSeek = null
+        this.applyGains()
+      })
       // Split the 12 channels into one stereo pair per stem, each with its own volume.
       const split = ctx.createChannelSplitter(PLAYBACK_STEMS.length * 2)
       node.connect(split)
@@ -201,7 +228,6 @@ export class AudioEngine implements Player {
         split.connect(pair, i * 2, 0)
         split.connect(pair, i * 2 + 1, 1)
         const gain = ctx.createGain()
-        gain.gain.value = this.gainValues[name] ?? 1
         pair.connect(gain).connect(ctx.destination)
         this.stemGains.set(name, gain)
       })
@@ -226,6 +252,7 @@ export class AudioEngine implements Player {
     const input = Math.min(this.duration, Math.max(0, t))
     this.pendingSeek = input
     this.node?.schedule({ input })
+    this.applyGains()
   }
 
   setRate(rate: number) {

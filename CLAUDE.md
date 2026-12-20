@@ -23,10 +23,12 @@ drums, bass, guitar, piano, other) to hear parts clearly.
   `StemMixer` faders, mute and solo drive per-stem volumes in the engine.
 - Stem reloads (each time a moved loop becomes ready) are gapless: `engine.setStems` sends
   `dropBuffers` and `addBuffers` together with a transfer list. Copying, or awaiting the
-  drop first, left 180–300 ms of silence on a 5:21 song; now 0 ms. Measure with
+  drop first, left 180–300 ms of silence on a 5:21 song; now 0 ms (also at 9:30). Measure with
   `window.musictEngine` (dev only) and a worklet counting silent samples on `stemGains`.
-- **Next up:** soloing/muting in parts not separated yet sounds silent or thin, because
-  only Other carries the mix there. Consider playing the original there instead.
+- Mixer settings only apply where the song is separated. Elsewhere the whole mix sits in
+  Other, so solo would be silent and mute would do nothing; `engine.applyGains` plays the
+  original there instead, and the Stems panel says so ("Not separated here yet").
+- **Next up:** test stems in Safari, then cache stems per song (build plan step 4).
 - YouTube mode can't use stems (YouTube doesn't share raw audio):
   `YouTubePlayer.capabilities.stems` is false. Stems are for uploaded files only.
 - TypeScript pinned to ~6.0 because typescript-eslint doesn't support TS 7 yet.

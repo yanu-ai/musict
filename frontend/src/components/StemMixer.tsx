@@ -10,6 +10,8 @@ type StemMixerProps = {
   capabilities: Capabilities
   /** Stems for this song are playable, so the toggle and faders work. */
   stemsReady: boolean
+  /** The mixer is set, but the playhead is somewhere not separated yet, so the original plays. */
+  playingOriginal: boolean
   /** Start / progress / errors for separation, shown above the faders. */
   separation: ReactNode
   /** Where separation runs, e.g. "This browser · CPU, multi-threaded". */
@@ -154,7 +156,14 @@ export function StemMixer(props: StemMixerProps) {
         })}
       </div>
 
-      <div className="my-5 h-px bg-line" />
+      {/* The note sits in the divider's margin, so the faders don't jump as it comes and goes. */}
+      <div className="relative my-5 h-px bg-line">
+        {props.playingOriginal && (
+          <p className="absolute inset-x-0 bottom-0.5 truncate text-center text-[11px] text-accent">
+            Not separated here yet · playing the original
+          </p>
+        )}
+      </div>
 
       <div className="grid grid-cols-2 gap-2">
         <Knob
