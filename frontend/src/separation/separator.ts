@@ -43,6 +43,8 @@ export type SeparationJob = {
 export interface Separator {
   /** Shown in the UI, e.g. "This browser · CPU, multi-threaded". */
   readonly label: string
+  /** Identifies the model, so stems saved from an older one are separated again. */
+  readonly model: string
   /** The stems this separator produces. */
   readonly stems: StemName[]
   /** Longest song it accepts, in seconds. */

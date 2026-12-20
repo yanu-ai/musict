@@ -28,7 +28,12 @@ drums, bass, guitar, piano, other) to hear parts clearly.
 - Mixer settings only apply where the song is separated. Elsewhere the whole mix sits in
   Other, so solo would be silent and mute would do nothing; `engine.applyGains` plays the
   original there instead, and the Stems panel says so ("Not separated here yet").
-- **Next up:** test stems in Safari, then cache stems per song (build plan step 4).
+- Finished stems are saved per song in IndexedDB (`lib/stemStorage.ts`) and reload in about
+  half a second, without the model. 16-bit, five stems (Other is rebuilt from the mix):
+  up to ~53 MB per minute of music. They're kept while the song is in Recent (8 songs).
+  Only complete separations are saved: a "complete" record (model, length) is written last.
+  Bump `BrowserSeparator.model` when changing models, so old stems are separated again.
+- **Next up:** test stems and saving in Safari 17, then build plan step 5.
 - YouTube mode can't use stems (YouTube doesn't share raw audio):
   `YouTubePlayer.capabilities.stems` is false. Stems are for uploaded files only.
 - TypeScript pinned to ~6.0 because typescript-eslint doesn't support TS 7 yet.
@@ -92,15 +97,13 @@ Rules:
 - Ask before downloading the model (136 MB). Download on first "Separate", not on
   page load. TODO: host our own copy on the Hugging Face Hub with a versioned filename
   (it currently loads from StemSplitio's repo).
-- Cache stems per song so nothing is separated twice.
+- Save stems per song so nothing is separated twice.
 - Servers delete uploaded audio right after processing and never store or re-serve it.
 - One Python separation app (Gradio) serves both ZeroGPU and the Docker backend.
 - No Kubernetes: there are no servers of our own to orchestrate.
 
 Open questions (decide when we get there):
-- Stem storage size: 6 stereo float32 stems of a 4-minute song is ~500 MB.
-  Compress before caching.
-- Cache key: `Track.id` is name + size; a content hash would be safer.
+- Smaller saved stems: Opus would be ~9x smaller, but Safari can't encode audio before 26.
 - Keep the worker (and loaded model) alive between songs to skip the ~10 s load?
 - Pre-optimize the ONNX model offline (e.g. Colab) to win back the graph optimizer.
 
@@ -108,8 +111,7 @@ Open questions (decide when we get there):
 1. ~~Browser separator behind the Separator interface.~~ Done.
 2. ~~Stem playback in the engine, `StemMixer` enabled.~~ Done.
 3. ~~Try `htdemucs_6s` and pick the default stem set.~~ Done: 6-stem.
-4. UX: ~~download consent, progress, cancel~~ (done); caching stems per song (todo),
-   so reopening a song doesn't separate again.
+4. ~~UX: download consent, progress, cancel, saving stems per song.~~ Done.
 5. Measure on a few devices; write up the tradeoffs in the README.
 6. Docker level 1: frontend served by nginx (multi-stage build), with the same
    per-path isolation headers as `public/_headers`.

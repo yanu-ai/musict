@@ -18,7 +18,10 @@ export function SeparationPanel({ status, stemsLoaded, onSeparate, onConfirm, on
   if (status.kind === 'unavailable') {
     return status.reason ? <Box>{status.reason}</Box> : null
   }
-  if (status.kind === 'done') return null
+  if (status.kind === 'restoring') return <Box>Loading saved stems…</Box>
+  if (status.kind === 'done') {
+    return status.notSaved ? <Box>Couldn't save these stems, so they'll be separated again next time.</Box> : null
+  }
 
   // Cancelled after some stems arrived: keep them, and offer to finish the job.
   if (status.kind === 'idle' && stemsLoaded) {

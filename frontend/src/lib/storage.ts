@@ -1,5 +1,6 @@
 import { createStore, del, get, set } from 'idb-keyval'
 import type { SectionsState } from '../hooks/useSections'
+import { deleteStems } from './stemStorage'
 import type { Range, Section, Source, Stem } from './types'
 
 // Everything lives in the browser's IndexedDB; nothing leaves the machine.
@@ -71,7 +72,10 @@ export async function addRecent(recent: Recent, file?: File) {
   const previous = await listRecents()
   const rest = previous.filter((r) => r.id !== recent.id)
   await safe(() => set('recents', [recent, ...rest].slice(0, MAX_RECENTS), meta), undefined)
-  for (const dropped of rest.slice(MAX_RECENTS - 1)) await safe(() => del(dropped.id, files), undefined)
+  for (const dropped of rest.slice(MAX_RECENTS - 1)) {
+    await safe(() => del(dropped.id, files), undefined)
+    await safe(() => deleteStems(dropped.id), undefined)
+  }
   // Separate from the list above so a failed (e.g. over-quota) file save never loses the list.
   if (file && file.size <= MAX_STORED_FILE) {
     await safe(async () => set(recent.id, await toStored(file), files), undefined)
@@ -98,6 +102,7 @@ export async function removeRecent(id: string) {
     await set('recents', previous.filter((r) => r.id !== id), meta)
     await del(id, files)
   }, undefined)
+  await safe(() => deleteStems(id), undefined)
 }
 
 /** Work brought along when switching from a YouTube video to the user's file of the same song. */

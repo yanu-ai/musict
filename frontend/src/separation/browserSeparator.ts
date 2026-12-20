@@ -29,6 +29,7 @@ const MAX_SEPARATION_MINUTES = 10
  */
 export class BrowserSeparator implements Separator {
   readonly stems: StemName[] = ['vocals', 'drums', 'bass', 'guitar', 'piano', 'other']
+  readonly model = 'htdemucs_6s'
   readonly maxDuration = MAX_SEPARATION_MINUTES * 60
 
   get label() {
