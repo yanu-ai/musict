@@ -10,7 +10,8 @@ const FOUR_MINUTES = chunkCount(240 * SAMPLE_RATE)
 const WORTH_IT_SECONDS = 2 * 60
 /** Automatic jobs use 2 threads instead of 4, which makes each chunk take about this much longer. */
 const BACKGROUND_FACTOR = 1.7
-const CHUNKS_NEEDED = 3
+/** Two, judged by the faster one: a single chunk sometimes stalls (e.g. low memory) on a fast computer. */
+const CHUNKS_NEEDED = 2
 
 /** `chunkSeconds` is for a normal (4-thread) job. */
 export const isSlow = (chunkSeconds: number) => chunkSeconds * FOUR_MINUTES > SLOW_SECONDS
@@ -37,6 +38,7 @@ export class ChunkTimer {
     this.last = hidden ? null : now
     if (this.times.length < CHUNKS_NEEDED) return null
     const sorted = [...this.times].sort((a, b) => a - b)
-    return sorted[Math.floor(sorted.length / 2)] / (this.background ? BACKGROUND_FACTOR : 1)
+    // The middle time; with two (or any even number), the faster of the middle pair.
+    return sorted[Math.floor((sorted.length - 1) / 2)] / (this.background ? BACKGROUND_FACTOR : 1)
   }
 }

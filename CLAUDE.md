@@ -100,7 +100,7 @@ Order of preference:
 3. **ZeroGPU** (built: `OnlineSeparator`): offered only on slow computers, next to the browser
    job, and used only if the person says yes to uploading. How it works:
    - **Slow** means a 4-minute song would take over 7 minutes (`speed.ts`), judged by timing
-     real chunks, not specs (the HP and the Mac both report 8 cores), and remembered in
+     two chunks (the faster one counts), not specs (the HP and Mac both report 8 cores), and kept in
      IndexedDB. Skips chunks timed in hidden tabs; allows 1.7x for automatic 2-thread jobs
      (measured ~1.55x). No offer if less than 2 minutes are left.
    - The browser keeps separating meanwhile. Whichever finishes first wins, so if online
